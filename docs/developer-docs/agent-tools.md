@@ -22,7 +22,7 @@ These tools are explicitly exposed to the Large Language Model (LLM) to perform 
 ### 1. Vector Database Search
 - **Tool Name:** `fetch_from_vectordb(query: str)`
 - **Objective:** Query the vector database (Qdrant) for official Jenkins documentation, plugin docs, and community Q&A (Reddit, Discourse).
-- **Key Detail:** This tool is strictly for retrieving general Jenkins concepts and knowledge. It utilizes a hybrid retriever and applies a reranking step (if `ENABLE_RERANKING` is true) to optimize results. It also resolves code blocks dynamically to reconstruct complete examples from chunked vectors.
+- **Key Detail:** This tool is strictly for retrieving general Jenkins concepts and knowledge. It utilizes a hybrid retriever and applies a reranking step (if `ENABLE_RERANKING` is true) to optimize results. It also resolves code blocks dynamically to reconstruct complete examples from chunked vectors. Each document starts with its page title. The title and link of every page found are returned in `ToolMessage.artifact`, which is not sent to the LLM.
 
 ### 2. General Jenkins Context Retrieval
 - **Tool Name:** `get_general_jenkins_context()`

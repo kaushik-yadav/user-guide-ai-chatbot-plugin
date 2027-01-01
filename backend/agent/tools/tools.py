@@ -12,6 +12,8 @@ from vectordb.qdrant import get_with_metadata
 import aiohttp
 from typing import Optional, Dict, Any, Union, Literal
 from ..utils import (
+    add_document_title,
+    get_document_source,
     qdrant_record_to_langchain_doc,
     remove_chunk_context,
     remove_chunk_overlap,
@@ -315,8 +317,11 @@ def get_tool_list(chat_id: int, context: dict, user_query: str) -> list[BaseTool
     Avoids redundant database queries by using the pre-fetched context.
     """
 
-    @tool
-    async def fetch_from_vectordb(query: str) -> str:
+    # The model reads only the text. The pages found stay on ToolMessage.artifact.
+    @tool(response_format="content_and_artifact")
+    async def fetch_from_vectordb(
+        query: str,
+    ) -> tuple[str, list[dict[str, str | None]]]:
         """
         Query the vector database for official documentation and community Q&A.
         Use this tool ONLY for Jenkins concepts.
@@ -353,6 +358,7 @@ def get_tool_list(chat_id: int, context: dict, user_query: str) -> list[BaseTool
 
         output = "These documents might be useful to answer user question:\n"
         cb_useful = None
+        pages: list[dict[str, str | None]] = []
 
         for i, v in enumerate(ordered_documents[:3]):
             # Apply extended retrieval
@@ -382,9 +388,14 @@ def get_tool_list(chat_id: int, context: dict, user_query: str) -> list[BaseTool
                 v, retrieval_type, useful_cb=cb_useful
             )
 
+            page = get_document_source(v.metadata)
+            if any(page.values()) and page not in pages:
+                pages.append(page)
+
+            final_text = add_document_title(final_text, page["title"])
             output += f"DOCUMENT {i}:\n{final_text}\n"
 
-        return output
+        return output, pages
 
     fetch_from_vectordb.metadata = {"read_only": True}
 
