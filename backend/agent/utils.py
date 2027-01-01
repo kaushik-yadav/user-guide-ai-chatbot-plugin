@@ -3,6 +3,11 @@ from qdrant_client.conversions.common_types import Record
 from difflib import SequenceMatcher
 from typing import List, Dict, Any
 from langchain_core.tools import BaseTool
+from urllib.parse import urljoin
+
+JENKINS_DOCS_URL = "https://www.jenkins.io/"
+JENKINS_PLUGINS_URL = "https://plugins.jenkins.io/"
+JENKINS_FORUM_URL = "https://community.jenkins.io/"
 
 
 def format_tools_for_prompt(tools: list[BaseTool]) -> str:
@@ -63,6 +68,34 @@ def qdrant_record_to_langchain_doc(records: list[Record]) -> list[Document]:
         docs.append(Document(id=r.id, page_content=page_content, metadata=metadata))
 
     return docs
+
+
+def get_document_source(metadata: dict) -> dict[str, str | None]:
+    """
+    Returns the title and link of the page a chunk was taken from.
+    A value is None when it isn't stored, e.g. Reddit threads have no link.
+    """
+    title = metadata.get("plugin_name") or metadata.get("title")
+    if title == "Untitled":
+        title = None
+
+    url = None
+    if metadata.get("path"):
+        url = urljoin(JENKINS_DOCS_URL, metadata["path"])
+    elif metadata.get("plugin_name"):
+        url = urljoin(JENKINS_PLUGINS_URL, metadata["plugin_name"])
+    elif metadata.get("url"):
+        url = urljoin(JENKINS_FORUM_URL, metadata["url"])
+
+    return {"title": title, "url": url}
+
+
+def add_document_title(text: str, title: str | None) -> str:
+    """Puts the page title above the text, unless the text already starts with it."""
+    first_line = text.split("\n", 1)[0].strip()
+    if not title or first_line in (title, f"Title: {title}", f"Plugin name: {title}"):
+        return text
+    return f"Title: {title}\n{text}"
 
 
 def remove_chunk_overlap(chunks: list[str]) -> str:
