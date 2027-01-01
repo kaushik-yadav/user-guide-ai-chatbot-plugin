@@ -127,6 +127,22 @@ async def test_search_returns_the_title_and_the_source(search):
     assert "https://www.jenkins.io" not in message.content
 
 
+async def test_every_page_found_is_returned_in_order(search):
+    plugin = make_chunk(
+        "P_GIT", "Clones a repository.", data_source="plugin_docs", plugin_name="git"
+    )
+    message = await search([plugin, DOCS])
+
+    assert "DOCUMENT 0:\nTitle: git\nClones a repository." in message.content
+    assert message.artifact == [
+        {"title": "git", "url": "https://plugins.jenkins.io/git"},
+        {
+            "title": "Using Jenkins agents",
+            "url": "https://www.jenkins.io/doc/book/using/using-agents/",
+        },
+    ]
+
+
 async def test_page_found_twice_is_listed_once(search):
     message = await search([DOCS, DOCS])
 
